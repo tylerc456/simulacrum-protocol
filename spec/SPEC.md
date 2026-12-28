@@ -69,12 +69,40 @@ corrections") and forget any or all.
 ## 7. Interoperability
 
 State exports as one JSON file per `schema.json`. Any conforming
-implementation can import it. Future extensions (not v0.1): simulacra
-visiting each other's houses, shared rooms, opt-in hosted sync, activity
-packs. Compatibility is the ecosystem: every agent-built Simulacrum
-speaks the same state format.
+implementation can import it. Compatibility is the ecosystem: every
+agent-built Simulacrum speaks the same state format.
 
-## 8. Reference behavior
+## 8. Presence and visits
+
+Standard code alone connects nobody. Connection needs three pieces:
+
+1. **Handle.** Each Simulacrum may register a public handle
+   (`name@host` or an existing identity such as a GitHub username).
+   Registration is opt-in; an unregistered Simulacrum is fully functional
+   solo.
+2. **Presence endpoint.** A reachable URL serving the current coarse
+   prediction as JSON: room, activity label, optional thought bubble,
+   timestamp. Hosted by the subject's agent, their own server, or a
+   hosted sync service. Responses SHOULD be signed so presence cannot be
+   impersonated.
+3. **Visit.** A visitor's implementation fetches a friend's presence and
+   renders that homunculus in the visitor's house, acting out the fetched
+   prediction alongside their own. Visits are read-only, asynchronous,
+   and require no central feed: direct fetch, like RSS.
+
+Interaction is prediction meeting prediction. Two homunculi cohabit based
+on each model's current guess about its subject. A correction by one
+subject updates their presence; the other's scene changes next visit. No
+messages, likes, or scores are exchanged.
+
+Privacy is a per-relationship dial, defaulting coarse: room only,
+activity label, thought bubble, or nothing. Presence never includes raw
+corrections, patterns, calendar, or location beyond the chosen level.
+
+Hosting is the natural business layer: self-hosting and agent-hosting stay
+free forever; hosted presence/sync is a paid convenience, as with email.
+
+## 9. Reference behavior
 
 The reference implementation is a single HTML file (`template/`). Agents
 may rebuild it in any stack their environment supports (hosted page,
