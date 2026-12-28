@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulacrum</title>
+<style>
+body{font-family:system-ui;margin:0;background:#101820;color:#eee;display:grid;place-items:center;min-height:100vh}
+main{width:min(480px,94vw)} .house{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.room{background:#1c2a38;border-radius:12px;min-height:110px;padding:8px;position:relative}
+.room b{font-size:12px;opacity:.7}.sim{font-size:44px;position:absolute;bottom:8px;left:50%;transform:translateX(-50%);transition:all .6s}
+.bubble{background:#fff;color:#111;border-radius:16px;padding:12px;margin:14px 0}
+button{background:#2e7d5b;color:#fff;border:0;border-radius:999px;padding:10px 14px;margin:4px;cursor:pointer}
+.chip{background:#33475c} input{width:70%;padding:10px;border-radius:999px;border:0}
+</style>
+<main>
+<h1>Simulacrum</h1>
+<div class="house" id="house"></div>
+<div class="bubble" id="bubble"></div>
+<div id="chips"></div>
+<p><input id="free" placeholder="Actually I'm..."> <button onclick="correctFree()">Tell him</button></p>
+<p style="opacity:.6;font-size:13px">No score. No objective. Just a simulation of you.
+<a href="#" onclick="exportState();return false" style="color:#8fd">Export</a> ·
+<a href="#" onclick="forgetAll();return false" style="color:#8fd">Forget everything</a></p>
+</main>
+<script>
+// Agent: personalize SUBJECT, ROOMS, ACTIVITIES, SEED from what you know about the user.
+const SUBJECT="You";
+const ROOMS=[["kitchen","🍳 Kitchen"],["living","🛋️ Living"],["office","💻 Office"],["bedroom","🛏️ Bedroom"],["porch","🌿 Porch"],["bath","🚿 Bath"]];
+const ACTIVITIES=[["cooking","cooking","kitchen"],["working","working","office"],["tv","watching TV","living"],["sleeping","asleep","bedroom"],["outside","outside","porch"],["showering","showering","bath"]];
+const SEED={6:"showering",8:"working",12:"cooking",18:"cooking",20:"tv",23:"sleeping"};
+let state=JSON.parse(localStorage.getItem("simulacrum")||'{"patterns":{},"corrections":[]}');
+function predict(){const h=new Date().getHours();let best=null,bw=-1;
+ for(const [id] of ACTIVITIES){const w=(state.patterns[h+":"+id]||0)+(SEED[h]===id?0.5:0);if(w>bw){bw=w;best=id}}
+ return best}
+function label(id){return (ACTIVITIES.find(a=>a[0]===id)||[id,id])[1]}
+function room(id){return (ACTIVITIES.find(a=>a[0]===id)||[id,id,"living"])[2]}
+function render(){const p=predict();
+ house.innerHTML=ROOMS.map(([id,name])=>`<div class="room"><b>${name}</b>${room(p)===id?'<div class="sim">🧍</div>':''}</div>`).join("");
+ bubble.textContent=`Probably ${label(p)}. That's my best guess for ${SUBJECT} right now.`;
+ chips.innerHTML=`<button onclick="confirmIt('${p}')">That's exactly it</button>`+
+  ACTIVITIES.filter(a=>a[0]!==p).slice(0,4).map(a=>`<button class="chip" onclick="correct('${p}','${a[0]}')">${a[1]}</button>`).join("");}
+function learn(id,amt){const h=new Date().getHours();state.patterns[h+":"+id]=(state.patterns[h+":"+id]||0)+amt;
+ localStorage.setItem("simulacrum",JSON.stringify(state))}
+function confirmIt(p){learn(p,0.3);state.corrections.push({at:new Date().toISOString(),predicted:p,actual:p,kind:"confirm"});render()}
+function correct(p,actual){learn(actual,1);state.corrections.push({at:new Date().toISOString(),predicted:p,actual,kind:"chip"});render()}
+function correctFree(){const t=free.value.trim().toLowerCase();if(!t)return;
+ const hit=ACTIVITIES.find(a=>t.includes(a[1].split(" ")[0]))||ACTIVITIES[2];
+ correct(predict(),hit[0]);free.value=""}
+function exportState(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));a.download="simulacrum.json";a.click()}
+function forgetAll(){state={patterns:{},corrections:[]};localStorage.removeItem("simulacrum");render()}
+render();setInterval(render,60000);
+</script>
