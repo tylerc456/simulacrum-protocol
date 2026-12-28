@@ -39,8 +39,8 @@ function render(){const p=predict();
   ACTIVITIES.filter(a=>a[0]!==p).slice(0,4).map(a=>`<button class="chip" onclick="correct('${p}','${a[0]}')">${a[1]}</button>`).join("");}
 function learn(id,amt){const h=new Date().getHours();state.patterns[h+":"+id]=(state.patterns[h+":"+id]||0)+amt;
  localStorage.setItem("simulacrum",JSON.stringify(state))}
-function confirmIt(p){learn(p,0.3);state.corrections.push({at:new Date().toISOString(),predicted:p,actual:p,kind:"confirm"});render()}
-function correct(p,actual){learn(actual,1);state.corrections.push({at:new Date().toISOString(),predicted:p,actual,kind:"chip"});render()}
+function confirmIt(p){state.corrections.push({at:new Date().toISOString(),predicted:p,actual:p,kind:"confirm"});learn(p,0.3);render()}
+function correct(p,actual){state.corrections.push({at:new Date().toISOString(),predicted:p,actual,kind:"chip"});learn(actual,1);render()}
 function correctFree(){const t=free.value.trim().toLowerCase();if(!t)return;
  const hit=ACTIVITIES.find(a=>t.includes(a[1].split(" ")[0]))||ACTIVITIES[2];
  correct(predict(),hit[0]);free.value=""}
